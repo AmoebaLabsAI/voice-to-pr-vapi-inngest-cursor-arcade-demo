@@ -13,6 +13,12 @@ export const BASE_CSS = `
     --mono:"GT Cinetype Mono", ui-monospace, "JetBrains Mono", monospace;
     color-scheme: dark;
   }
+  html.light {
+    --paper:#f6f6f6; --panel:#ffffff; --raise:#f0f0f0;
+    --line:#e3e3e3; --line2:#d0d0d0; --ink:#090909; --inksoft:#2b2b2b; --muted:#5e5e5e;
+    --arred:#ff0037; --arred-h:#d4002e; --lime:#6fa800; --green:#137542; --amber:#b97800;
+    color-scheme: light;
+  }
   * { box-sizing: border-box; }
   html, body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); }
   ::selection { background:var(--arred); color:#fff; }
@@ -49,11 +55,22 @@ export const BASE_CSS = `
 /** Wrap a page body in the full HTML doc with shared CSS + the grid backdrop. */
 export function htmlDoc(title: string, body: string, pageCss = ""): string {
   return `<!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>${title}</title>
+<script>
+  (() => {
+    try {
+      const key = "vtp_theme";
+      const stored = localStorage.getItem(key);
+      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      const theme = stored === "light" || stored === "dark" ? stored : prefersLight ? "light" : "dark";
+      if (theme === "light") document.documentElement.classList.add("light");
+    } catch {}
+  })();
+</script>
 <style>${BASE_CSS}${pageCss}</style>
 </head>
 <body>
