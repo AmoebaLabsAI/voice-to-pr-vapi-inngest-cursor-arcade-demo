@@ -41,7 +41,7 @@ export function homePageHtml(phone: string): string {
   <div class="wrap">
     <div class="topbar">
       <div class="brand"><span class="mark"></span><span class="wm">voice-to-pr</span></div>
-      <div class="nav"><a href="/connect">Connect</a><a href="/call">Talk</a><a href="${tel}">Call</a></div>
+      <div class="nav"><a href="/connect">Connect</a><a href="/call">Talk</a><a href="/settings">Settings</a><a href="${tel}">Call</a></div>
     </div>
 
     <section class="hero">

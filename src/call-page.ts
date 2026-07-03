@@ -35,7 +35,7 @@ export function callPageHtml(publicKey: string, assistantId: string): string {
     ${ready ? "" : '<div class="notice">Not configured: set VAPI_PUBLIC_KEY and VAPI_ASSISTANT_ID.</div>'}
     <button id="mic" class="mic" ${ready ? "" : "disabled"}>Tap to talk</button>
     <div class="status" id="status">${ready ? "Tap to talk" : "Unavailable"}</div>
-    <div class="hint">Try: &ldquo;there&rsquo;s a typo in the README, fix it.&rdquo; &middot; First connect at <a href="/connect">/connect</a></div>
+    <div class="hint">Try: &ldquo;there&rsquo;s a typo in the README, fix it.&rdquo; &middot; First connect at <a href="/connect">/connect</a> &middot; Theme in <a href="/settings">/settings</a></div>
     <div class="log" id="log"></div>
     <div class="chips"><span class="chip">Vapi</span><span class="chip">Inngest</span><span class="chip">Cursor</span><span class="chip">Arcade</span></div>
   </div>
