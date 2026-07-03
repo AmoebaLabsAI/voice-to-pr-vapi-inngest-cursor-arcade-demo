@@ -46,6 +46,147 @@ export const BASE_CSS = `
   .foot { font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
 `;
 
+export const KBD_HELP_CSS = `
+  /* Keyboard shortcut help overlay (toggle with ?) */
+  .kbd-help-fab {
+    position:fixed; right:18px; bottom:18px; z-index:50;
+    width:44px; height:44px; border-radius:12px;
+    border:1px solid var(--line2); background:rgba(12,12,12,.82);
+    color:var(--inksoft); font-family:var(--mono); font-weight:800;
+    letter-spacing:.06em; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 18px 48px rgba(0,0,0,.55);
+    transition:transform .12s, border-color .15s, color .15s, background .15s;
+  }
+  .kbd-help-fab:hover { transform:translateY(-1px); border-color:var(--arred); color:var(--ink); background:rgba(20,20,20,.9); }
+  .kbd-help-fab:focus-visible { outline:2px solid var(--arred); outline-offset:2px; }
+
+  .kbd-help-overlay {
+    position:fixed; inset:0; z-index:60;
+    background:rgba(0,0,0,.72);
+    display:flex; align-items:center; justify-content:center;
+    padding:22px;
+  }
+  .kbd-help-dialog {
+    width:min(520px, 94vw);
+    border-radius:16px;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(12,12,12,.96), rgba(8,8,8,.96));
+    box-shadow:0 30px 90px rgba(0,0,0,.7);
+    padding:22px 20px 18px;
+  }
+  .kbd-help-top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+  .kbd-help-title { margin:0; font-family:var(--serif); font-weight:400; font-size:22px; letter-spacing:-.01em; }
+  .kbd-help-close {
+    border:1px solid var(--line2); background:transparent; color:var(--inksoft);
+    border-radius:10px; padding:8px 10px;
+    font-family:var(--mono); font-size:11px; font-weight:800;
+    text-transform:uppercase; letter-spacing:.08em; cursor:pointer;
+  }
+  .kbd-help-close:hover { border-color:var(--arred); color:var(--ink); }
+  .kbd-help-close:focus-visible { outline:2px solid var(--arred); outline-offset:2px; }
+  .kbd-help-sub { margin:8px 0 0; color:var(--muted); font-size:13px; line-height:1.55; }
+  .kbd-help-list { margin:16px 0 0; display:flex; flex-direction:column; gap:10px; }
+  .kbd-help-item { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); }
+  .kbd-help-keys { display:flex; gap:8px; align-items:center; }
+  .kbd-help-item kbd {
+    font-family:var(--mono); font-size:12px; font-weight:800;
+    letter-spacing:.02em; color:var(--ink);
+    background:#0a0a0a; border:1px solid var(--line2);
+    border-bottom-color:#111;
+    padding:6px 8px; border-radius:10px;
+    box-shadow:0 2px 0 rgba(255,255,255,.04) inset;
+  }
+  .kbd-help-desc { color:var(--inksoft); font-size:13px; line-height:1.4; }
+  .kbd-help-foot { margin:14px 0 0; color:var(--muted); font-size:12px; font-family:var(--mono); letter-spacing:.06em; text-transform:uppercase; }
+`;
+
+export function keyboardHelpOverlayHtml(): string {
+  return `
+<button id="kbd-help-open" class="kbd-help-fab" type="button" aria-haspopup="dialog" aria-controls="kbd-help-overlay" aria-label="Keyboard shortcuts (press ?)">
+  ?
+</button>
+<div id="kbd-help-overlay" class="kbd-help-overlay" hidden>
+  <div id="kbd-help-dialog" class="kbd-help-dialog" role="dialog" aria-modal="true" aria-labelledby="kbd-help-title">
+    <div class="kbd-help-top">
+      <div>
+        <h2 class="kbd-help-title" id="kbd-help-title">Keyboard shortcuts</h2>
+        <p class="kbd-help-sub">Press <b>?</b> any time to toggle this panel.</p>
+      </div>
+      <button id="kbd-help-close" class="kbd-help-close" type="button">Close</button>
+    </div>
+    <div class="kbd-help-list" aria-label="Shortcut list">
+      <div class="kbd-help-item">
+        <div class="kbd-help-keys"><kbd>?</kbd></div>
+        <div class="kbd-help-desc">Show / hide shortcuts</div>
+      </div>
+      <div class="kbd-help-item">
+        <div class="kbd-help-keys"><kbd>Esc</kbd></div>
+        <div class="kbd-help-desc">Close panel</div>
+      </div>
+    </div>
+    <div class="kbd-help-foot">Tip: works anywhere (unless you’re typing)</div>
+  </div>
+</div>`;
+}
+
+export function keyboardHelpOverlayScript(): string {
+  // Keep this as a plain string (no external deps) so it can be inlined on every page.
+  return `
+(() => {
+  const overlay = document.getElementById("kbd-help-overlay");
+  const dialog = document.getElementById("kbd-help-dialog");
+  const openBtn = document.getElementById("kbd-help-open");
+  const closeBtn = document.getElementById("kbd-help-close");
+  if (!overlay || !dialog || !openBtn || !closeBtn) return;
+
+  let lastFocus = null;
+  const isEditable = (el) => {
+    if (!el) return false;
+    const t = el;
+    if (t.isContentEditable) return true;
+    const tag = (t.tagName || "").toLowerCase();
+    return tag === "input" || tag === "textarea" || tag === "select";
+  };
+  const isOpen = () => !overlay.hasAttribute("hidden");
+  const open = () => {
+    if (isOpen()) return;
+    lastFocus = document.activeElement;
+    overlay.removeAttribute("hidden");
+    closeBtn.focus();
+  };
+  const close = () => {
+    if (!isOpen()) return;
+    overlay.setAttribute("hidden", "");
+    if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+    lastFocus = null;
+  };
+  const toggle = () => (isOpen() ? close() : open());
+
+  openBtn.addEventListener("click", toggle);
+  closeBtn.addEventListener("click", close);
+  overlay.addEventListener("mousedown", (e) => {
+    if (e.target === overlay) close();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented) return;
+    if (isEditable(e.target)) return;
+    const key = e.key;
+    const isQuestion = key === "?" || (key === "/" && e.shiftKey);
+    if (isQuestion) {
+      e.preventDefault();
+      toggle();
+      return;
+    }
+    if (key === "Escape") {
+      close();
+    }
+  });
+})();
+`;
+}
+
 /** Wrap a page body in the full HTML doc with shared CSS + the grid backdrop. */
 export function htmlDoc(title: string, body: string, pageCss = ""): string {
   return `<!doctype html>
@@ -54,11 +195,13 @@ export function htmlDoc(title: string, body: string, pageCss = ""): string {
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>${title}</title>
-<style>${BASE_CSS}${pageCss}</style>
+<style>${BASE_CSS}${KBD_HELP_CSS}${pageCss}</style>
 </head>
 <body>
 <div class="grid-bg"></div>
 ${body}
+${keyboardHelpOverlayHtml()}
+<script>${keyboardHelpOverlayScript()}</script>
 </body>
 </html>`;
 }
