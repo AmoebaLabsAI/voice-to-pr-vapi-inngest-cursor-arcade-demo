@@ -11,6 +11,7 @@ export function homePageHtml(phone: string): string {
     .nav { display:flex; gap:20px; align-items:center; }
     .nav a { font-family:var(--mono); font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--inksoft); }
     .nav a:hover { color:var(--ink); }
+    .nav .theme-toggle { padding:9px 12px; font-size:11px; border-radius:999px; }
     .hero { text-align:center; padding:16px 0 4px; }
     .hero h1 { font-size:64px; line-height:1.03; letter-spacing:-.02em; }
     .hero .sub { font-size:18px; max-width:640px; margin:18px auto 0; }
@@ -41,7 +42,10 @@ export function homePageHtml(phone: string): string {
   <div class="wrap">
     <div class="topbar">
       <div class="brand"><span class="mark"></span><span class="wm">voice-to-pr</span></div>
-      <div class="nav"><a href="/connect">Connect</a><a href="/call">Talk</a><a href="${tel}">Call</a></div>
+      <div class="nav">
+        <button id="themeToggle" type="button" class="btn ghost theme-toggle" aria-pressed="true">Dark: on</button>
+        <a href="/connect">Connect</a><a href="/call">Talk</a><a href="${tel}">Call</a>
+      </div>
     </div>
 
     <section class="hero">
@@ -73,6 +77,26 @@ export function homePageHtml(phone: string): string {
     </div>
 
     <div class="footwrap"><span class="foot">Built on Arcade &middot; Connect your GitHub or call the number to try it</span></div>
-  </div>`;
+  </div>
+  <script>
+    (() => {
+      const key = "vtp_theme";
+      const btn = document.getElementById("themeToggle");
+      if (!btn) return;
+      const isLight = () => document.documentElement.classList.contains("light");
+      const render = () => {
+        const darkOn = !isLight();
+        btn.textContent = darkOn ? "Dark: on" : "Dark: off";
+        btn.setAttribute("aria-pressed", String(darkOn));
+      };
+      const setTheme = (theme) => {
+        document.documentElement.classList.toggle("light", theme === "light");
+        try { localStorage.setItem(key, theme); } catch {}
+        render();
+      };
+      btn.addEventListener("click", () => setTheme(isLight() ? "dark" : "light"));
+      render();
+    })();
+  </script>`;
   return htmlDoc("Call your codebase · Arcade", body, css);
 }
