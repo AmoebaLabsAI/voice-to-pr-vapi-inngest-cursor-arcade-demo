@@ -4,6 +4,8 @@
 // Anyone connects their own GitHub/Slack/Gmail, gets a call-in PIN, and the PR
 // is opened as THEM.
 
+import { KBD_HELP_CSS, KBD_HELP_OVERLAY } from "./ui.js";
+
 export function connectPageHtml(publicKey: string, assistantId: string): string {
   const ready = Boolean(publicKey && assistantId);
   const cfg = "window.__CFG__=" + JSON.stringify({ publicKey, assistantId, ready }) + ";";
@@ -75,6 +77,7 @@ export function connectPageHtml(publicKey: string, assistantId: string): string 
   .notice { background:#1a0008; border:1px solid var(--arred); color:#ffb3c1; padding:10px; border-radius:10px;
     margin-bottom:16px; font-size:13px; font-family:var(--mono); }
   .foot { margin-top:22px; text-align:center; font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+  ${KBD_HELP_CSS}
 </style>
 </head>
 <body>
@@ -101,6 +104,7 @@ export function connectPageHtml(publicKey: string, assistantId: string): string 
     </div>
     <div class="foot">Arcade per-user OAuth · Vapi · Inngest · Cursor</div>
   </div>
+  ${KBD_HELP_OVERLAY}
 <script>${cfg}</script>
 <script type="module">
   const C = window.__CFG__;
