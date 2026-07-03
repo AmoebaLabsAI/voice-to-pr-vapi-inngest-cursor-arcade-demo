@@ -75,6 +75,22 @@ export function connectPageHtml(publicKey: string, assistantId: string): string 
   .notice { background:#1a0008; border:1px solid var(--arred); color:#ffb3c1; padding:10px; border-radius:10px;
     margin-bottom:16px; font-size:13px; font-family:var(--mono); }
   .foot { margin-top:22px; text-align:center; font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+  .foot .hint { color:var(--inksoft); }
+
+  /* Keyboard shortcuts overlay */
+  .ks { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:24px; z-index:50; }
+  .ks[aria-hidden="false"] { display:flex; }
+  .ks .backdrop { position:absolute; inset:0; background:rgba(0,0,0,.72); }
+  .ks .modal { position:relative; width:min(560px,94vw); border-radius:16px; border:1px solid var(--line);
+    background:var(--panel); box-shadow:0 24px 64px rgba(0,0,0,.7); padding:22px 20px; }
+  .ks .top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+  .ks h2 { font-family:var(--serif); font-weight:400; font-size:22px; margin:0; }
+  .ks .rows { display:flex; flex-direction:column; gap:10px; }
+  .ks .row { display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:#0a0a0a; }
+  .ks .key { min-width:110px; display:flex; gap:6px; flex-wrap:wrap; }
+  .ks kbd { display:inline-block; font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.06em;
+    padding:4px 8px; border-radius:8px; border:1px solid var(--line2); color:var(--inksoft); background:#050505; }
+  .ks .desc { color:var(--inksoft); font-size:13px; line-height:1.45; }
 </style>
 </head>
 <body>
@@ -99,7 +115,23 @@ export function connectPageHtml(publicKey: string, assistantId: string): string 
         <div class="status" id="status"></div>
       </div>
     </div>
-    <div class="foot">Arcade per-user OAuth · Vapi · Inngest · Cursor</div>
+    <div class="foot">Arcade per-user OAuth · Vapi · Inngest · Cursor · <span class="hint">Press ? for shortcuts</span></div>
+  </div>
+  <div id="ks" class="ks" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div class="backdrop"></div>
+    <div class="modal" tabindex="-1">
+      <div class="top">
+        <h2>Keyboard shortcuts</h2>
+        <button id="ksClose" class="btn mini" type="button">Close (Esc)</button>
+      </div>
+      <div class="rows">
+        <div class="row"><div class="key"><kbd>?</kbd></div><div class="desc">Show or hide this panel.</div></div>
+        <div class="row"><div class="key"><kbd>Esc</kbd></div><div class="desc">Close this panel.</div></div>
+        <div class="row"><div class="key"><kbd>Enter</kbd></div><div class="desc">On the first step, submit “Get my PIN”.</div></div>
+        <div class="row"><div class="key"><kbd>R</kbd></div><div class="desc">On the second step, refresh connection status.</div></div>
+        <div class="row"><div class="key"><kbd>M</kbd></div><div class="desc">When ready, toggle “Tap to talk”.</div></div>
+      </div>
+    </div>
   </div>
 <script>${cfg}</script>
 <script type="module">
@@ -167,6 +199,59 @@ export function connectPageHtml(publicKey: string, assistantId: string): string 
       vapi.on("error", (e) => { $("status").textContent = "Error: " + ((e && e.message) || e); });
     }
     live ? vapi.stop() : vapi.start(C.assistantId);
+  });
+
+  // Keyboard shortcuts (dashboard UX)
+  const ks = $("ks");
+  const ksClose = $("ksClose");
+  const ksModal = ks?.querySelector(".modal");
+  const setKsOpen = (open) => {
+    if (!ks) return;
+    ks.setAttribute("aria-hidden", open ? "false" : "true");
+    if (open && ksModal && ksModal.focus) ksModal.focus();
+  };
+  const toggleKs = () => setKsOpen(ks?.getAttribute("aria-hidden") !== "false");
+  ksClose?.addEventListener("click", () => setKsOpen(false));
+  ks?.addEventListener("click", (e) => { if (e.target === ks) setKsOpen(false); });
+  ks?.querySelector(".backdrop")?.addEventListener("click", () => setKsOpen(false));
+
+  window.addEventListener("keydown", (e) => {
+    const active = document.activeElement;
+    const tag = active && active.tagName ? active.tagName.toLowerCase() : "";
+    const typing = tag === "input" || tag === "textarea" || (active && active.isContentEditable);
+    const ksOpen = ks?.getAttribute("aria-hidden") === "false";
+
+    if (e.key === "Escape") {
+      if (ksOpen) { e.preventDefault(); setKsOpen(false); }
+      return;
+    }
+
+    if (e.key === "?") {
+      if (typing) return;
+      e.preventDefault();
+      toggleKs();
+      return;
+    }
+
+    if (ksOpen) return;
+
+    // Step 1: Enter to submit.
+    if (e.key === "Enter") {
+      if (typing && active === $("name")) { e.preventDefault(); $("go")?.click(); }
+      return;
+    }
+
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = String(e.key || "").toLowerCase();
+
+    if (k === "r") {
+      const refresh = $("refresh");
+      if (refresh && refresh.style.display !== "none") { e.preventDefault(); refresh.click(); }
+    } else if (k === "m") {
+      const mic = $("mic");
+      const ready = $("ready");
+      if (mic && ready && ready.style.display !== "none") { e.preventDefault(); mic.click(); }
+    }
   });
   </script>
 </body>
