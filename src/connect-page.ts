@@ -72,9 +72,19 @@ export function connectPageHtml(publicKey: string, assistantId: string): string 
   #ready { margin-top:20px; padding-top:18px; border-top:1px solid var(--line); text-align:center; }
   #ready .ok { color:var(--green); font-family:var(--mono); font-size:12px; text-transform:uppercase; letter-spacing:.06em; margin:0 0 12px; }
   .status { margin-top:12px; min-height:18px; color:var(--inksoft); font-size:13px; font-family:var(--mono); }
+  .kbdhint { margin-top:14px; text-align:center; color:var(--muted); font-size:12px; font-family:var(--mono); }
+  kbd { display:inline-block; padding:2px 6px; border-radius:6px; border:1px solid var(--line2); background:rgba(255,255,255,.03); color:var(--inksoft); font-family:var(--mono); font-size:11px; letter-spacing:.02em; }
   .notice { background:#1a0008; border:1px solid var(--arred); color:#ffb3c1; padding:10px; border-radius:10px;
     margin-bottom:16px; font-size:13px; font-family:var(--mono); }
   .foot { margin-top:22px; text-align:center; font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+  .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.72); display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal { width:min(560px, 92vw); background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 18px 14px; text-align:left; }
+  .modal h2 { margin:0 0 10px; font-size:16px; font-family:var(--mono); letter-spacing:.04em; text-transform:uppercase; color:var(--inksoft); }
+  .modal .row2 { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  .modal .row2:first-of-type { border-top:none; }
+  .modal .desc { font-size:13px; color:var(--inksoft); line-height:1.45; }
+  .modal .keys { white-space:nowrap; }
+  .modal .foot2 { margin-top:12px; color:var(--muted); font-size:12px; font-family:var(--mono); }
 </style>
 </head>
 <body>
@@ -99,13 +109,38 @@ export function connectPageHtml(publicKey: string, assistantId: string): string 
         <div class="status" id="status"></div>
       </div>
     </div>
+    <div class="kbdhint"><kbd>Enter</kbd> submit &middot; <kbd>R</kbd> refresh &middot; <kbd>Space</kbd> toggle talk &middot; <kbd>?</kbd> shortcuts</div>
     <div class="foot">Arcade per-user OAuth · Vapi · Inngest · Cursor</div>
+  </div>
+  <div id="kbdModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div class="modal">
+      <h2>Keyboard shortcuts</h2>
+      <div class="row2"><div class="desc">Submit “Get my PIN”</div><div class="keys"><kbd>Enter</kbd></div></div>
+      <div class="row2"><div class="desc">Refresh connection status</div><div class="keys"><kbd>R</kbd></div></div>
+      <div class="row2"><div class="desc">Toggle talk (when ready)</div><div class="keys"><kbd>Space</kbd> <kbd>Enter</kbd></div></div>
+      <div class="row2"><div class="desc">Close dialog / end call</div><div class="keys"><kbd>Esc</kbd></div></div>
+      <div class="row2"><div class="desc">Show / hide this dialog</div><div class="keys"><kbd>?</kbd></div></div>
+      <div class="foot2">Tip: shortcuts won&rsquo;t trigger while you&rsquo;re typing in a text field.</div>
+    </div>
   </div>
 <script>${cfg}</script>
 <script type="module">
   const C = window.__CFG__;
   const $ = (id) => document.getElementById(id);
+  const kbdModal = $("kbdModal");
   let userId = null, pin = null, vapi = null, live = false;
+
+  const isTypingTarget = (el) => {
+    if (!el) return false;
+    const tag = (el.tagName || "").toLowerCase();
+    return tag === "input" || tag === "textarea" || el.isContentEditable;
+  };
+  const isModalOpen = () => kbdModal && kbdModal.style.display === "flex";
+  const setModalOpen = (open) => { if (kbdModal) kbdModal.style.display = open ? "flex" : "none"; };
+  const toggleModal = () => setModalOpen(!isModalOpen());
+  if (kbdModal) {
+    kbdModal.addEventListener("click", (e) => { if (e.target === kbdModal) setModalOpen(false); });
+  }
 
   function renderLinks(links) {
     const box = $("links"); box.innerHTML = "";
@@ -167,6 +202,60 @@ export function connectPageHtml(publicKey: string, assistantId: string): string 
       vapi.on("error", (e) => { $("status").textContent = "Error: " + ((e && e.message) || e); });
     }
     live ? vapi.stop() : vapi.start(C.assistantId);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const key = e.key;
+    if (key === "?" || (key === "/" && e.shiftKey)) {
+      e.preventDefault();
+      toggleModal();
+      return;
+    }
+
+    if (key === "Escape") {
+      if (isModalOpen()) {
+        e.preventDefault();
+        setModalOpen(false);
+        return;
+      }
+      if (live && vapi) {
+        e.preventDefault();
+        vapi.stop();
+      }
+      return;
+    }
+
+    // While typing, don't hijack keys (except Enter for submit below).
+    const typing = isTypingTarget(e.target);
+
+    // Step 1: Enter submits "Get my PIN".
+    const step1Visible = $("step1").style.display !== "none";
+    if (step1Visible && key === "Enter") {
+      e.preventDefault();
+      $("go").click();
+      return;
+    }
+
+    if (typing) return;
+
+    // Step 2: R refreshes connection status (when visible).
+    const step2Visible = $("step2").style.display !== "none";
+    const refreshVisible = step2Visible && $("refresh").style.display !== "none";
+    if (refreshVisible && (key === "r" || key === "R")) {
+      e.preventDefault();
+      $("refresh").click();
+      return;
+    }
+
+    // When ready: Space/Enter toggles talk.
+    const readyVisible = step2Visible && $("ready").style.display !== "none";
+    if (readyVisible && (key === " " || key === "Enter")) {
+      e.preventDefault();
+      $("mic").click();
+    }
   });
   </script>
 </body>
