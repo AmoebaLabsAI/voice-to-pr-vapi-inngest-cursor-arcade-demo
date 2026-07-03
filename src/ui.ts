@@ -5,6 +5,7 @@
 
 export const BASE_CSS = `
   :root {
+    --grid:rgba(255,255,255,.04);
     --paper:#000; --panel:#0c0c0c; --raise:#141414;
     --line:#222; --line2:#333; --ink:#fff; --inksoft:#bdbdbd; --muted:#7c7c7c;
     --arred:#ff0037; --arred-h:#d4002e; --lime:#c4ff00; --green:#3fd17a; --amber:#ffb700;
@@ -12,6 +13,22 @@ export const BASE_CSS = `
     --serif:"GT Sectra", Georgia, serif;
     --mono:"GT Cinetype Mono", ui-monospace, "JetBrains Mono", monospace;
     color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --grid:rgba(0,0,0,.06);
+    --paper:#f6f6f6; --panel:#fff; --raise:#f0f0f0;
+    --line:#e1e1e1; --line2:#d0d0d0; --ink:#0b0b0b; --inksoft:#1e1e1e; --muted:#5a5a5a;
+    --arred:#ff0037; --arred-h:#d4002e; --lime:#3f6f00; --green:#0f7a3c; --amber:#8a5a00;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: light) {
+    :root[data-theme="system"] {
+      --grid:rgba(0,0,0,.06);
+      --paper:#f6f6f6; --panel:#fff; --raise:#f0f0f0;
+      --line:#e1e1e1; --line2:#d0d0d0; --ink:#0b0b0b; --inksoft:#1e1e1e; --muted:#5a5a5a;
+      --arred:#ff0037; --arred-h:#d4002e; --lime:#3f6f00; --green:#0f7a3c; --amber:#8a5a00;
+      color-scheme: light;
+    }
   }
   * { box-sizing: border-box; }
   html, body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); }
@@ -22,8 +39,8 @@ export const BASE_CSS = `
   /* Arcade "stage" grid backdrop */
   .grid-bg { position:fixed; inset:0; z-index:-1; pointer-events:none;
     background-image:
-      linear-gradient(to right, rgba(255,255,255,.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255,255,255,.04) 1px, transparent 1px);
+      linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
     background-size:64px 64px;
     -webkit-mask-image: radial-gradient(ellipse at 50% 18%, #000 30%, transparent 75%);
     mask-image: radial-gradient(ellipse at 50% 18%, #000 30%, transparent 75%); }
@@ -48,12 +65,14 @@ export const BASE_CSS = `
 
 /** Wrap a page body in the full HTML doc with shared CSS + the grid backdrop. */
 export function htmlDoc(title: string, body: string, pageCss = ""): string {
+  const themeScript = `(function(){try{var t=localStorage.getItem("vtp_theme");if(t!=="light"&&t!=="dark"&&t!=="system")t="system";document.documentElement.dataset.theme=t;}catch(e){}})();`;
   return `<!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>${title}</title>
+<script>${themeScript}</script>
 <style>${BASE_CSS}${pageCss}</style>
 </head>
 <body>

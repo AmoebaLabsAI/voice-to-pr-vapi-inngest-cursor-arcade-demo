@@ -16,6 +16,7 @@ import { accessHook, hookHealth, postHook, preHook, verifyHookAuth } from "./cat
 import { config, describeMode } from "./config.js";
 import { connectPageHtml, verifyResultPage } from "./connect-page.js";
 import { homePageHtml } from "./home-page.js";
+import { settingsPageHtml } from "./settings-page.js";
 import type { CallerIdentity } from "./identity.js";
 import { CODING_TASK_EVENT, inngest } from "./inngest/client.js";
 import { functions } from "./inngest/functions.js";
@@ -46,6 +47,8 @@ app.get("/health", (c) => c.json({ ok: true, mode: describeMode() }));
 app.get("/", (c) => c.html(homePageHtml(process.env.DEMO_PHONE || "+1 (580) 729-3384")));
 
 app.get("/call", (c) => c.html(callPageHtml(config.vapi.publicKey, config.vapi.assistantId)));
+
+app.get("/settings", (c) => c.html(settingsPageHtml()));
 
 // Self-serve enrollment: anyone connects their own GitHub and gets a call-in PIN.
 app.get("/connect", (c) => c.html(connectPageHtml(config.vapi.publicKey, config.vapi.assistantId)));
